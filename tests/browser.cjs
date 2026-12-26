@@ -121,6 +121,18 @@ let browser;
       await page.evaluate(() => location.hash = 'home');
       await page.waitForSelector('.player-choice[data-id="' + selectedId + '"][aria-pressed="true"]');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false, 'Player picker overflows at ' + width + 'px');
+      const form = seed.matches.filter(m => m.rows.some(r => r.playerId === selectedId)).slice(-5);
+      assert.deepEqual(await page.locator('.form-match').evaluateAll(items => items.map(item => item.hash)), form.map(m => '#match/' + m.id));
+      if (width < 761) {
+        await page.getByRole('button', { name: 'Next players' }).click();
+        await page.waitForFunction(() => document.querySelector('.player-choice-grid').scrollLeft > 20);
+        await page.getByRole('button', { name: 'Previous players' }).click();
+        await page.waitForFunction(() => document.querySelector('.player-choice-grid').scrollLeft < 1);
+        await page.locator('.mobile-search').click();
+        await page.waitForSelector('#player-search:focus');
+        await page.locator('.topbar .brand').click();
+        await page.waitForSelector('.hero-player-name');
+      }
       if (width === 360 || width === 1440) {
         await page.screenshot({ path: `test-results/dashboard-${width}.png`, fullPage: true, animations: 'disabled' });
         await page.locator('.player-picker').screenshot({ path: `test-results/player-picker-${width}.png`, animations: 'disabled' });
